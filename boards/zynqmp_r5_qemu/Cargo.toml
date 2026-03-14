@@ -1,0 +1,20 @@
+# Licensed under the Apache License, Version 2.0 or the MIT License.
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright Tock Contributors 2026.
+
+[package]
+name        = "zynqmp_r5_qemu"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license     = "Apache-2.0 OR MIT"
+description = "Tock board for ZynqMP R5_0 on QEMU arm-generic-fdt"
+
+[[bin]]
+name = "zynqmp_r5_qemu"
+path = "src/main.rs"
+
+[dependencies]
+cortex-r5 = { path = "../../arch/cortex-r5", features = ["fpu"] }
+zynqmp_r5 = { path = "../../chips/zynqmp_r5" }
+kernel    = { path = "../../kernel" }

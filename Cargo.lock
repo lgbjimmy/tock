@@ -128,6 +128,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
 
 [[package]]
+name = "cortex-r5"
+version = "0.2.3-dev"
+dependencies = [
+ "kernel",
+]
+
+[[package]]
 name = "cortexm"
 version = "0.2.3-dev"
 dependencies = [
@@ -1748,3 +1755,20 @@ name = "zeroize"
 version = "1.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b97154e67e32c85465826e8bcc1c59429aaaf107c1e4a9e53c8d8ccd5eff88d0"
+
+[[package]]
+name = "zynqmp_r5"
+version = "0.2.3-dev"
+dependencies = [
+ "cortex-r5",
+ "kernel",
+]
+
+[[package]]
+name = "zynqmp_r5_qemu"
+version = "0.2.3-dev"
+dependencies = [
+ "cortex-r5",
+ "kernel",
+ "zynqmp_r5",
+]
