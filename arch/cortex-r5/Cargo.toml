@@ -1,0 +1,23 @@
+# Licensed under the Apache License, Version 2.0 or the MIT License.
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright Tock Contributors 2026.
+
+[package]
+name        = "cortex-r5"
+version.workspace   = true
+authors.workspace   = true
+edition.workspace   = true
+license     = "Apache-2.0 OR MIT"
+description = "Low-level kernel support for ARM Cortex-R5 (ARMv7-R)"
+
+[lib]
+name = "cortex_r5"
+
+[dependencies]
+kernel = { path = "../../kernel" }
+
+[features]
+default = []
+# Cortex-R5F: enable VFPv3-D16 FPU at startup
+fpu = []
+
