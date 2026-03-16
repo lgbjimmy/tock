@@ -3,4 +3,5 @@
 // Copyright Tock Contributors 2026.
 #![no_std]
 
+pub mod gic;
 pub mod uart;
