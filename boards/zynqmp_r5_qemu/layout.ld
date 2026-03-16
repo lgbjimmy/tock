@@ -56,6 +56,11 @@ SECTIONS {
         __bss_end__ = .;
     } > DDR
 
+    .tock_kernel_attributes : {
+        *(.tock.attr.*)
+        . = ALIGN(4);
+    } > DDR
+
     .stacks (NOLOAD) : {
         . = ALIGN(8);
         __fiq_stack_bottom = .;  . += __stack_size_fiq;  __fiq_stack_top = .;
