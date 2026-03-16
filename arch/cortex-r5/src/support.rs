@@ -63,10 +63,6 @@ pub extern "C" fn r5_data_abort_handler(
     );
 }
 
-/// Override in chip crate to read GIC IAR and dispatch.
-#[no_mangle]
-pub extern "C" fn r5_irq_handler(_frame: *const ExceptionFrame) {}
-
 #[no_mangle]
 pub extern "C" fn r5_fiq_handler(_frame: *const ExceptionFrame) {
     panic!("Unhandled FIQ");

@@ -113,6 +113,19 @@ _r_data_end:       .word __data_end__
 
 /* ===========================================================================
  * Exception stubs
+ *
+ * Generic macro for exceptions where LR already points at the correct
+ * return address (Undefined, SVC, FIQ):
+ *
+ *   Stack layout built here (sp_<mode> grows downward):
+ *     [sp+0 ] SPSR
+ *     [sp+4 ] r0
+ *     ...
+ *     [sp+52] r12
+ *     [sp+56] LR  (return address)
+ *
+ *   r0 → pointer to this frame (ExceptionFrame*)
+ *   Return: "ldm sp!, {r0-r12, pc}^" restores CPSR from SPSR and jumps to LR.
  * ===========================================================================*/
     .section .text.exception_stubs, "ax"
 
@@ -132,19 +145,68 @@ _r_data_end:       .word __data_end__
 .endm
 
 EXCEPTION_STUB _undefined_instruction_handler, r5_undefined_instruction_handler
-EXCEPTION_STUB _svc_handler, r5_svc_handler
-EXCEPTION_STUB _irq_handler, r5_irq_handler
-EXCEPTION_STUB _fiq_handler, r5_fiq_handler
+EXCEPTION_STUB _svc_handler,                   r5_svc_handler
+EXCEPTION_STUB _fiq_handler,                   r5_fiq_handler
 
-/* Abort stubs: read IFSR/DFSR and IFAR/DFAR before calling Rust handler */
+/* ---------------------------------------------------------------------------
+ * IRQ stub  (_irq_handler)
+ *
+ * ARMv7-R IRQ mode: LR_irq = PC_interrupted + 4
+ * We must subtract 4 BEFORE saving LR so that the restored PC is correct.
+ *
+ * The Rust handler `r5_irq_handler` receives an ExceptionFrame* in r0 but
+ * does NOT need to return a value — the stub handles the return itself.
+ *
+ * Note: we do NOT mask IRQ inside the stub (CPSR.I is already set by the
+ * CPU on IRQ entry). Re-enabling nested IRQs is left to future work.
+ * ---------------------------------------------------------------------------*/
+    .weak   _irq_handler
+    .type   _irq_handler, %function
+_irq_handler:
+    /* Adjust LR: IRQ mode LR = faulting_PC + 4, we want faulting_PC */
+    sub     lr, lr, #4
+
+    /* Save working registers + adjusted LR onto IRQ-mode stack */
+    push    {r0-r12, lr}
+
+    /* Save SPSR_irq (= CPSR of interrupted context) */
+    mrs     r0, spsr
+    push    {r0}
+
+    /* Pass ExceptionFrame* as first argument */
+    mov     r0, sp
+
+    /* Call Rust IRQ handler (defined in chips/zynqmp_r5 or arch/cortex-r5) */
+    bl      r5_irq_handler
+
+    /* Restore SPSR_irq */
+    pop     {r0}
+    msr     spsr_cxsf, r0
+
+    /* Restore registers and return, copying SPSR → CPSR (the ^ suffix) */
+    ldm     sp!, {r0-r12, pc}^
+    .size _irq_handler, . - _irq_handler
+
+/* Default weak stub for r5_irq_handler.
+ * Board/chip crates override this by defining a strong #[no_mangle] Rust fn. */
+    .section .text.r5_irq_handler, "ax"
+    .weak   r5_irq_handler
+    .type   r5_irq_handler, %function
+r5_irq_handler:
+    bx      lr
+    .size r5_irq_handler, . - r5_irq_handler
+
+/* ---------------------------------------------------------------------------
+ * Abort stubs: read fault registers before calling Rust handler.
+ * ---------------------------------------------------------------------------*/
     .global _prefetch_abort_handler
 _prefetch_abort_handler:
     sub     lr, lr, #4
     push    {r0-r12, lr}
     mrs     r0, spsr
     push    {r0}
-    mrc     p15, 0, r1, c5, c0, 1
-    mrc     p15, 0, r2, c6, c0, 2
+    mrc     p15, 0, r1, c5, c0, 1   /* IFSR */
+    mrc     p15, 0, r2, c6, c0, 2   /* IFAR */
     mov     r0, sp
     bl      r5_prefetch_abort_handler
     pop     {r0}
@@ -157,8 +219,8 @@ _data_abort_handler:
     push    {r0-r12, lr}
     mrs     r0, spsr
     push    {r0}
-    mrc     p15, 0, r1, c5, c0, 0
-    mrc     p15, 0, r2, c6, c0, 0
+    mrc     p15, 0, r1, c5, c0, 0   /* DFSR */
+    mrc     p15, 0, r2, c6, c0, 0   /* DFAR */
     mov     r0, sp
     bl      r5_data_abort_handler
     pop     {r0}
